@@ -1,0 +1,8 @@
+# Third-party model (MakerWorld Standard Digital File License), not redistributable
+*.3mf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

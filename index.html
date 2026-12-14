@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3MF Gradient Editor</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<header>
+  <h1>3MF Gradient Editor</h1>
+  <p data-i18n-html="app.subtitle"></p>
+  <span class="spacer"></span>
+  <select id="langSel" class="langSel" aria-label="Language"></select>
+  <button id="infoBtn" class="btn small" data-i18n-title="btn.info">ⓘ <span data-i18n="btn.info"></span></button>
+</header>
+
+<main>
+  <section class="panel controls">
+    <div class="card">
+      <h2 data-i18n="file.title"></h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".3mf">
+        <span id="dropText" data-i18n="file.drop"></span>
+      </label>
+      <div id="fileInfo" class="muted small"></div>
+      <div class="row" id="objRow" hidden>
+        <label><span data-i18n="file.object"></span><select id="objSel"></select></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="print.title"></h2>
+      <div class="grid2">
+        <label><span data-i18n="print.height"></span><input type="number" id="height" step="0.01" min="0.1"></label>
+        <label><span data-i18n="print.base"></span><select id="baseExt"></select></label>
+        <label><span data-i18n="print.layer"></span><input type="number" id="layerHeight" step="0.01" min="0.04"></label>
+        <label><span data-i18n="print.first"></span><input type="number" id="firstLayer" step="0.01" min="0.04"></label>
+      </div>
+      <div class="filaments" id="filaments"></div>
+      <p class="muted small" data-i18n="print.filHelp"></p>
+    </div>
+
+    <div class="card">
+      <div class="cardhead">
+        <h2 data-i18n="zones.title"></h2>
+        <button id="addZone" class="btn small" data-i18n="zones.add"></button>
+      </div>
+      <p class="muted small" data-i18n="zones.help"></p>
+      <div id="zones"></div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="export.title"></h2>
+      <label class="check"><input type="checkbox" id="omitBase"> <span data-i18n="export.omitBase"></span></label>
+      <div class="btns">
+        <button id="dl3mf" class="btn primary" disabled data-i18n="export.3mf"></button>
+        <button id="dlXml" class="btn" data-i18n="export.xml"></button>
+        <button id="copyXml" class="btn" data-i18n="export.copy"></button>
+      </div>
+      <div id="exportMsg" class="small"></div>
+    </div>
+  </section>
+
+  <section class="panel view">
+    <div class="card">
+      <div class="cardhead">
+        <h2 data-i18n="preview.title"></h2>
+        <div id="hover" class="small mono"></div>
+      </div>
+      <div class="previewWrap">
+        <div id="view3d" data-i18n-title="preview.3dTip"></div>
+        <canvas id="preview"></canvas>
+        <div id="stats" class="stats"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead">
+        <h2><span data-i18n="cmp.title"></span> <span class="muted small" id="cmpZoneLabel"></span></h2>
+      </div>
+      <p class="muted small" data-i18n="cmp.help"></p>
+      <canvas id="compare"></canvas>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="xml.title"></h2>
+      <textarea id="xml" readonly spellcheck="false"></textarea>
+    </div>
+  </section>
+</main>
+
+<dialog id="infoBox">
+  <h2 data-i18n="info.title"></h2>
+  <p class="muted" data-i18n="info.version"></p>
+  <p data-i18n-html="info.coded"></p>
+  <p class="small" data-i18n-html="info.desc"></p>
+  <p><a href="https://3mfge.santo.fr" target="_blank" rel="noopener"><span data-i18n="info.live"></span><br><span class="mono small">https://3mfge.santo.fr</span></a></p>
+  <p><a href="https://github.com/N0NameN0/3MF_Gradient_Editor" target="_blank" rel="noopener"><span data-i18n="info.source"></span><br><span class="mono small">https://github.com/N0NameN0/3MF_Gradient_Editor</span></a></p>
+  <form method="dialog"><button class="btn primary" data-i18n="info.close"></button></form>
+</dialog>
+
+<template id="zoneTpl">
+  <div class="zone">
+    <div class="zonehead">
+      <span class="zname"></span>
+      <span class="zsw"><i class="swa"></i>→<i class="swb"></i></span>
+      <span class="spacer"></span>
+      <button class="btn tiny" data-act="swap" data-i18n-title="zone.swap">⇅</button>
+      <button class="btn tiny" data-act="full" data-i18n-title="zone.full">↕</button>
+      <button class="btn tiny" data-act="mirrorDup" data-i18n-title="zone.mirrorDup">⧉</button>
+      <button class="btn tiny" data-act="up" data-i18n-title="zone.up">▲</button>
+      <button class="btn tiny" data-act="down" data-i18n-title="zone.down">▼</button>
+      <button class="btn tiny danger" data-act="del" data-i18n-title="zone.del">✕</button>
+    </div>
+    <div class="grid2">
+      <label><span data-i18n="zone.z0"></span><input type="number" data-k="z0" step="0.2" min="0"></label>
+      <label><span data-i18n="zone.z1"></span><input type="number" data-k="z1" step="0.2" min="0"></label>
+      <label><span data-i18n="zone.a"></span><select data-k="a" class="extSel"></select></label>
+      <label><span data-i18n="zone.b"></span><select data-k="b" class="extSel"></select></label>
+      <label class="span2"><span data-i18n="zone.algo"></span><select data-k="algo" class="algoSel"></select></label>
+      <p class="span2 muted small adesc"></p>
+      <label class="check span2" data-i18n-title="zone.mirrorTip"><input type="checkbox" data-k="mirror"> <span data-i18n="zone.mirror"></span></label>
+      <label><span data-i18n="zone.curve"></span><select data-k="curve" class="curveSel"></select></label>
+      <label data-p="gamma"><span data-i18n="zone.gamma"></span><input type="number" data-k="gamma" step="0.1" min="0.1"></label>
+      <label><span data-i18n="zone.pStart"></span><input type="number" data-k="pStart" step="1" min="0" max="100"></label>
+      <label><span data-i18n="zone.pEnd"></span><input type="number" data-k="pEnd" step="1" min="0" max="100"></label>
+      <label data-i18n-title="zone.cellTip"><span data-i18n="zone.cell"></span><input type="number" data-k="cell" step="1" min="1"></label>
+      <label data-p="period"><span data-i18n="zone.period"></span><input type="number" data-k="period" step="1" min="2"></label>
+      <label data-p="align"><span data-i18n="zone.align"></span><select data-k="align">
+        <option value="center" data-i18n="zone.alignCenter"></option>
+        <option value="start" data-i18n="zone.alignStart"></option>
+        <option value="end" data-i18n="zone.alignEnd"></option>
+      </select></label>
+      <label data-p="lineWidth"><span data-i18n="zone.lineWidth"></span><input type="number" data-k="lineWidth" step="1" min="1"></label>
+      <label data-p="lineColor"><span data-i18n="zone.lineColor"></span><select data-k="lineColor">
+        <option value="B" data-i18n="zone.colorB"></option>
+        <option value="A" data-i18n="zone.colorA"></option>
+      </select></label>
+      <label data-p="seed"><span data-i18n="zone.seed"></span><input type="number" data-k="seed" step="1"></label>
+    </div>
+  </div>
+</template>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
